@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>宝宝日记</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+        
+        .date-selector {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+        
+        .date-selector button {
+            background: #667eea;
+            color: white;
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        .date-selector button:hover {
+            background: #5a67d8;
+        }
+        
+        .current-date {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .action-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .action-btn {
+            background: white;
+            border: none;
+            border-radius: 12px;
+            padding: 20px 10px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .action-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .action-btn .icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+        
+        .action-btn .label {
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .timeline {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            min-height: 300px;
+        }
+        
+        .timeline h2 {
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .empty-state {
+            text-align: center;
+            color: #999;
+            padding: 40px;
+        }
+        
+        .empty-state .icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+        
+        .record-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border-bottom: 1px solid #f0f0f0;
+            gap: 12px;
+        }
+        
+        .record-item:last-child {
+            border-bottom: none;
+        }
+        
+        .record-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+        
+        .record-icon.feed { background: #ffe4e1; }
+        .record-icon.diaper { background: #e6f3ff; }
+        .record-icon.sleep { background: #e8f5e9; }
+        
+        .record-content {
+            flex: 1;
+        }
+        
+        .record-type {
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+        
+        .record-detail {
+            color: #666;
+            font-size: 13px;
+            margin-top: 2px;
+        }
+        
+        .record-time {
+            color: #999;
+            font-size: 12px;
+        }
+        
+        .delete-btn {
+            background: #ffebee;
+            color: #e53935;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .delete-btn:hover {
+            background: #ffcdd2;
+        }
+        
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            width: 90%;
+            max-width: 350px;
+        }
+        
+        .modal h3 {
+            margin-bottom: 20px;
+            text-align: center;
+            color: #333;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .modal-buttons button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .btn-cancel {
+            background: #f5f5f5;
+            color: #666;
+        }
+        
+        .btn-save {
+            background: #667eea;
+            color: white;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>👶 宝宝日记</h1>
+        
+        <div class="date-selector">
+            <button onclick="changeDate(-1)">◀</button>
+            <span class="current-date" id="currentDate"></span>
+            <button onclick="changeDate(1)">▶</button>
+        </div>
+        
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-number" id="feedCount">0</div>
+                <div class="stat-label">喂奶次数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="diaperCount">0</div>
+                <div class="stat-label">换尿布</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="sleepCount">0</div>
+                <div class="stat-label">睡眠记录</div>
+            </div>
+        </div>
+        
+        <div class="action-buttons">
+            <button class="action-btn" onclick="openModal('feed')">
+                <div class="icon">🍼</div>
+                <div class="label">喂奶</div>
+            </button>
+            <button class="action-btn" onclick="openModal('diaper')">
+                <div class="icon">🧷</div>
+                <div class="label">换尿布</div>
+            </button>
+            <button class="action-btn" onclick="openModal('sleep')">
+                <div class="icon">😴</div>
+                <div class="label">睡眠</div>
+            </button>
+        </div>
+        
+        <div class="timeline">
+            <h2>今日记录</h2>
+            <div id="recordsList">
+                <div class="empty-state">
+                    <div class="icon">📝</div>
+                    <div>还没有记录，点击上方按钮添加</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal -->
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <h3 id="modalTitle">添加记录</h3>
+            <div id="modalBody"></div>
+            <div class="modal-buttons">
+                <button class="btn-cancel" onclick="closeModal()">取消</button>
+                <button class="btn-save" onclick="saveRecord()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentDate = new Date();
+        let currentType = '';
+        let records = JSON.parse(localStorage.getItem('babyRecords') || '{}');
+        
+        const typeNames = {
+            feed: '喂奶',
+            diaper: '换尿布',
+            sleep: '睡眠'
+        };
+        
+        const typeIcons = {
+            feed: '🍼',
+            diaper: '🧷',
+            sleep: '😴'
+        };
+        
+        function formatDate(date) {
+            return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        }
+        
+        function formatTime(date) {
+            return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+        }
+        
+        function updateDateDisplay() {
+            const dateStr = formatDate(currentDate);
+            const today = formatDate(new Date());
+            const yesterday = formatDate(new Date(Date.now() - 86400000));
+            
+            let display = dateStr;
+            if (dateStr === today) display += ' (今天)';
+            else if (dateStr === yesterday) display += ' (昨天)';
+            
+            document.getElementById('currentDate').textContent = display;
+        }
+        
+        function changeDate(delta) {
+            currentDate.setDate(currentDate.getDate() + delta);
+            updateDateDisplay();
+            renderRecords();
+        }
+        
+        function openModal(type) {
+            currentType = type;
+            document.getElementById('modalTitle').textContent = `添加${typeNames[type]}记录`;
+            
+            const now = new Date();
+            const timeStr = formatTime(now);
+            
+            let html = '';
+            
+            if (type === 'feed') {
+                html = `
+                    <div class="form-group">
+                        <label>时间</label>
+                        <input type="time" id="recordTime" value="${timeStr}">
+                    </div>
+                    <div class="form-group">
+                        <label>类型</label>
+                        <select id="feedType">
+                            <option value="母乳">母乳</option>
+                            <option value="配方奶">配方奶</option>
+                            <option value="混合">混合</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>奶量 (ml，可选)</label>
+                        <input type="number" id="feedAmount" placeholder="例如：120">
+                    </div>
+                    <div class="form-group">
+                        <label>备注</label>
+                        <textarea id="feedNote" placeholder="可选"></textarea>
+                    </div>
+                `;
+            } else if (type === 'diaper') {
+                html = `
+                    <div class="form-group">
+                        <label>时间</label>
+                        <input type="time" id="recordTime" value="${timeStr}">
+                    </div>
+                    <div class="form-group">
+                        <label>类型</label>
+                        <select id="diaperType">
+                            <option value="小便">小便</option>
+                            <option value="大便">大便</option>
+                            <option value="大小便">大小便</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>备注</label>
+                        <textarea id="diaperNote" placeholder="可选，例如：颜色、性状"></textarea>
+                    </div>
+                `;
+            } else if (type === 'sleep') {
+                html = `
+                    <div class="form-group">
+                        <label>开始时间</label>
+                        <input type="time" id="sleepStart" value="${timeStr}">
+                    </div>
+                    <div class="form-group">
+                        <label>结束时间 (可选)</label>
+                        <input type="time" id="sleepEnd">
+                    </div>
+                    <div class="form-group">
+                        <label>备注</label>
+                        <textarea id="sleepNote" placeholder="可选"></textarea>
+                    </div>
+                `;
+            }
+            
+            document.getElementById('modalBody').innerHTML = html;
+            document.getElementById('modal').classList.add('active');
+        }
+        
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+        }
+        
+        function saveRecord() {
+            const dateStr = formatDate(currentDate);
+            if (!records[dateStr]) records[dateStr] = [];
+            
+            const record = {
+                id: Date.now(),
+                type: currentType,
+                time: document.getElementById('recordTime')?.value || formatTime(new Date())
+            };
+            
+            if (currentType === 'feed') {
+                record.feedType = document.getElementById('feedType').value;
+                record.amount = document.getElementById('feedAmount').value;
+                record.note = document.getElementById('feedNote').value;
+            } else if (currentType === 'diaper') {
+                record.diaperType = document.getElementById('diaperType').value;
+                record.note = document.getElementById('diaperNote').value;
+            } else if (currentType === 'sleep') {
+                record.startTime = document.getElementById('sleepStart').value;
+                record.endTime = document.getElementById('sleepEnd').value;
+                record.note = document.getElementById('sleepNote').value;
+            }
+            
+            records[dateStr].push(record);
+            records[dateStr].sort((a, b) => a.time.localeCompare(b.time));
+            
+            localStorage.setItem('babyRecords', JSON.stringify(records));
+            closeModal();
+            renderRecords();
+        }
+        
+        function deleteRecord(id) {
+            const dateStr = formatDate(currentDate);
+            if (records[dateStr]) {
+                records[dateStr] = records[dateStr].filter(r => r.id !== id);
+                localStorage.setItem('babyRecords', JSON.stringify(records));
+                renderRecords();
+            }
+        }
+        
+        function renderRecords() {
+            const dateStr = formatDate(currentDate);
+            const dayRecords = records[dateStr] || [];
+            
+            // 更新统计
+            const stats = { feed: 0, diaper: 0, sleep: 0 };
+            dayRecords.forEach(r => stats[r.type]++);
+            document.getElementById('feedCount').textContent = stats.feed;
+            document.getElementById('diaperCount').textContent = stats.diaper;
+            document.getElementById('sleepCount').textContent = stats.sleep;
+            
+            // 渲染列表
+            const listEl = document.getElementById('recordsList');
+            
+            if (dayRecords.length === 0) {
+                listEl.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">📝</div>
+                        <div>还没有记录，点击上方按钮添加</div>
+                    </div>
+                `;
+                return;
+            }
+            
+            listEl.innerHTML = dayRecords.map(record => {
+                let detail = '';
+                if (record.type === 'feed') {
+                    detail = record.feedType;
+                    if (record.amount) detail += ` · ${record.amount}ml`;
+                } else if (record.type === 'diaper') {
+                    detail = record.diaperType;
+                } else if (record.type === 'sleep') {
+                    detail = record.startTime;
+                    if (record.endTime) detail += ` - ${record.endTime}`;
+                }
+                if (record.note) detail += ` · ${record.note}`;
+                
+                return `
+                    <div class="record-item">
+                        <div class="record-icon ${record.type}">${typeIcons[record.type]}</div>
+                        <div class="record-content">
+                            <div class="record-type">${typeNames[record.type]}</div>
+                            <div class="record-detail">${detail}</div>
+                        </div>
+                        <div class="record-time">${record.time}</div>
+                        <button class="delete-btn" onclick="deleteRecord(${record.id})">删除</button>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        // 初始化
+        updateDateDisplay();
+        renderRecords();
+    </script>
+</body>
+</html>
